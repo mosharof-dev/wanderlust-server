@@ -133,7 +133,7 @@ Route Handler
 1. **Clone the repository**
 
 ```bash
-git clone https://github.com/your-username/wanderlust-travel-app-server.git
+git clone https://github.com/mosharof-dev/wanderlust-server
 cd wanderlust-travel-app-server
 ```
 
@@ -207,7 +207,7 @@ CLIENT_URL
 
 ## 🤝 Related Repository
 
-- 🖥️ **Frontend:** [wanderlust-travel-app](https://github.com/your-username/wanderlust-travel-app)
+- 🖥️ **Frontend:** [wanderlust-travel-app](https://github.com/mosharof-dev/wanderlust-travel-app)
 
 ---
 
