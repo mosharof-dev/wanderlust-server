@@ -119,7 +119,7 @@ const run = async () => {
       const result = await adminCollection.findOne(query);
       res.send(result);
     });
-    // Update API — শুধু admin পারবে destination update করতে
+    // Update API — just admin can update destination
     app.patch("/destinations/:id", verifyToken, verifyAdmin, async (req, res) => {
       const { id } = req.params;
       const updateData = req.body;
@@ -130,15 +130,14 @@ const run = async () => {
       );
       res.send(result);
     });
-    // Delete API — শুধু admin পারবে destination delete করতে
+    // Delete API — just admin can delete destination
     app.delete("/destinations/:id", verifyToken, verifyAdmin, async (req, res) => {
       const id = req.params.id;
       const result = await adminCollection.deleteOne({ _id: new ObjectId(id) });
       res.send(result);
     });
 
-    //  ADMIN CRUD — নতুন destination add — শুধু admin পারবে
-    // verifyToken → Token valid? → verifyAdmin → role === "admin"? → তারপর add করতে দেবে
+    //  ADMIN CRUD — new destination add — just admin can add
     app.post("/destinations", verifyToken, verifyAdmin, async (req, res) => {
       const data = req.body;
       console.log(data, "data");
