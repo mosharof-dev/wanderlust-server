@@ -27,27 +27,50 @@ const client = new MongoClient(uri, {
 
 const JWKS = createRemoteJWKSet(
   new URL(`${process.env.CLIENT_URL}/api/auth/jwks`)
-)
-// Verify Token Middleware
+);
+
+// ─── Middleware 1: Token Verify ────────────────────────────────────────────
+
 const verifyToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
-  console.log(authHeader);
-  if (!authHeader) {
-    return res.status(401).send({ message: "Unauthorized" });
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "Unauthorized: No token" });
   }
   const token = authHeader.split(" ")[1];
-  if (!token) {
-    return res.status(401).json({ message: "Unauthorized" });
-  }
 
   try {
-    const { payload } = await jwtVerify(token, JWKS)
-    console.log(payload);
-    next()
+    const { payload } = await jwtVerify(token, JWKS);
+    
+    req.user = payload;
+    next();
   } catch (error) {
-    return res.status(401).json({ message: "Unauthorized" });
+    return res.status(401).json({ message: "Unauthorized: Invalid token" });
   }
+};
 
+// ─── Middleware 2: Admin Verify 
+const verifyAdmin = async (req, res, next) => {
+  try {
+    const userId = req.user?.sub; // JWT payload sub = user id
+    if (!userId) {
+      return res.status(403).json({ message: "Forbidden: No user ID" });
+    }
+
+    const db = client.db("wanderlust-database");
+    const userCollection = db.collection("user"); // better-auth "user" collection
+
+    // MongoDB- in find role
+    const user = await userCollection.findOne({ id: userId });
+
+    if (!user || user.role !== "admin") {
+      return res.status(403).json({ message: "Forbidden: Admins only" });
+    }
+
+    next(); // role === "admin" 
+  } catch (error) {
+    console.error("Admin check error:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
 };
 // Connect to MongoDB
 const run = async () => {
@@ -96,8 +119,8 @@ const run = async () => {
       const result = await adminCollection.findOne(query);
       res.send(result);
     });
-    // Update API
-    app.patch("/destinations/:id", verifyToken, async (req, res) => {
+    // Update API — শুধু admin পারবে destination update করতে
+    app.patch("/destinations/:id", verifyToken, verifyAdmin, async (req, res) => {
       const { id } = req.params;
       const updateData = req.body;
       console.log(updateData, "updateData");
@@ -107,15 +130,16 @@ const run = async () => {
       );
       res.send(result);
     });
-    // Delete API
-    app.delete("/destinations/:id", verifyToken, async (req, res) => {
+    // Delete API — শুধু admin পারবে destination delete করতে
+    app.delete("/destinations/:id", verifyToken, verifyAdmin, async (req, res) => {
       const id = req.params.id;
       const result = await adminCollection.deleteOne({ _id: new ObjectId(id) });
       res.send(result);
     });
 
-    //  ADMIN CRUD
-    app.post("/destinations", verifyToken, async (req, res) => {
+    //  ADMIN CRUD — নতুন destination add — শুধু admin পারবে
+    // verifyToken → Token valid? → verifyAdmin → role === "admin"? → তারপর add করতে দেবে
+    app.post("/destinations", verifyToken, verifyAdmin, async (req, res) => {
       const data = req.body;
       console.log(data, "data");
       const result = await adminCollection.insertOne(data);
